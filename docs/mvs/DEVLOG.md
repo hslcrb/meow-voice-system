@@ -475,3 +475,31 @@ node studio/experiments/compare-phonemes.mjs /path/to/chimera > contrasts-with-n
 원래 후보 5종을 그대로 보존한 채 Windows x64 CLI와 플러그인 DLL을 Linux에서 추가로 교차 빌드했다. CLI는 잠금 파일을 고정한 release 빌드로 링크됐다. 플러그인은 첫 링크에서 대소문자를 구분하는 Linux에서 `-lShell32`를 못 찾았고, 이를 해결하자 두 `FOLDERID_*` GUID 참조가 남았다. MinGW import archive의 파일명을 맞추고 `libuuid`를 링크한 뒤 성공했다. 마지막 단계에서 C++ 런타임만 정적 링크해 DLL 목록에서 `libstdc++-6.dll`이 사라졌고, `WebView2Loader.dll`은 여전히 필수다.
 
 `objdump`로 콘솔 EXE와 DLL의 PE32+ x64 헤더를 읽고 플러그인의 `clap_entry`, `GetPluginFactory`, `InitDll`, `ExitDll` 내보내기를 확인했다. 정적 검사기가 Linux ELF나 DLL을 콘솔 EXE 자리에서 거절하는 것도 확인했다. 별도 Linux 네이티브 CLI의 실제 WAV 회귀는 67,200/72,000 프레임과 반주 두 지점으로 재통과했다. Wine의 로컬 서버 소켓이 실행 환경에서 허용되지 않아 Windows 실행은 확인하지 못했고, 연결된 Windows 또는 macOS 실기·DAW도 없었다. Windows 바이너리는 검증용 별도 첨부이며 공식 후보에 추가하지 않았다. [교차 빌드와 네이티브 인수 검사](RELEASING.md#windows-x64-교차-빌드-검증용-배포-목록-제외).
+
+## 2026-11-29 16:57 KST · RC 1 GitHub 공개 마감
+
+이전 항목의 ‘아직 원격에 게시하지 않음’은 로컬 검증 당시의 상태다. 원격 main이 입력 ZIP 기준 `3ebe7699`와 일치하는 것을 확인하고, 구현·테스트·문서 22개를 세 PR에 나누어 병합했다. 원격 재구성 트리를 로컬과 대조했다. 아래는 병합 커밋 기준이며 빌드·개발을 처음 실행한 시각과 별개다.
+
+| 병합 시각 (KST) | PR | 커밋 수 | 주제 |
+| --- | --- | ---: | --- |
+| 15:40:08 | [#21](https://github.com/hslcrb/meow-voice-system/pull/21) | 8 | 현재 음표·쉼 표시, 모바일과 DSP 회귀, 배포 스크립트·사전·ABI |
+| 15:40:15 | [#22](https://github.com/hslcrb/meow-voice-system/pull/22) | 10 | MusicXML 단선율, A/B 반복, Rust 두 음절+반주, Linux 플러그인과 기록 |
+| 15:40:21 | [#23](https://github.com/hslcrb/meow-voice-system/pull/23) | 4 | 브라우저 재검증, 받침 파형, Windows 교차 빌드 확인 도구와 문서 |
+
+**게시.** 16:57:53 KST에 [먀용 보컬 시스템 v0.1.0 RC 1](https://github.com/hslcrb/meow-voice-system/releases/tag/mvs-v0.1.0-rc.1)을 프리릴리즈로 공개했다. `mvs-v0.1.0-rc.1` 태그는 검증한 [`1b4a0299`](https://github.com/hslcrb/meow-voice-system/commit/1b4a0299b89ba0945e30e65288b04e3477b9fe69)를 가리킨다. GitHub Releases의 ZIP 5개와 `SHA256SUMS`를 다운로드해 로컬 후보와 대조했다. 해시 목록은 바이트 단위로 같고 ZIP 5개도 모두 일치했다. GitHub 자동 생성 소스 ZIP과 tar.gz는 별도이며 아래 표의 검증 대상 6개에 포함하지 않는다. GitHub Actions를 사용하지 않았다.
+
+| 공개 첨부 | 바이트 | SHA-256 |
+| --- | ---: | --- |
+| `MVS-chimera-cli-linux-x86_64.zip` | 2,227,135 | `43d7a6f06ff6584b2331468cbd5702dfbe72d2f3ad2272360a1d25ac72ead0b4` |
+| `MVS-combined-web.zip` | 2,073,937 | `52b2264f847b9d1a928f552946062d8e39f32d85ef93e829c347d9de1885b8db` |
+| `MVS-inherited-plugin-linux-x86_64.zip` | 7,290,617 | `e46c6c4348001b27b381f889476409b1e667eeef0cb9734ddd5355570e67704f` |
+| `MVS-studio-cli.zip` | 29,584 | `19b091523e0655cda1857fc463352c87d0e2a59189cb62b3903e2bc1b0970be1` |
+| `MVS-studio-web.zip` | 34,412 | `333fa3fa47b00f25ae4b43546eeba490de7db19967c55f4b761f4913b3d14dfc` |
+| `SHA256SUMS` | 460 | `7e59c7d4da3fc540a5471f8ea2ff4890cfe6f2e955bf902dcdb52a77cf425c29` |
+
+### 작동 확인과 다음 검증
+
+- 로컬 Rust 407개 통과(3개 제외), Bun 158개, Node 36개. 28개 음색·발성/샘플률 조합, 5분 오프라인 반주 동기, MusicXML 브라우저/CLI 일치 및 Linux CLAP·VST3 팩토리 로드를 확인했다. 실제 장치의 출력 지연과 DAW 앱에서의 안정성은 다루지 않았다.
+- 첫 광범위 Chromium 회귀는 저속 전환·녹화 경로에서 실패했다. 격리 재실행은 종료 0이었고 별도 세 번의 녹화에서 실제 파일이 나왔다. 이 차이를 곧바로 코드 결함을 수정했다는 근거로 삼지 않는다.
+- 기본 JS 받침 비교 9쌍은 해당 시험에서 동일한 파형을 냈고 Rust 3쌍은 달랐다. 파형 차이만으로 발음 식별이나 자연스러움을 판단하지 않는다. 다음 검증은 정답을 가린 청취와 모음 시작 측정이다.
+- Windows x64는 교차 링크와 PE 검사만 통과했다. Windows/macOS 실제 실행, WebView2와 실기 DAW, 서명·공증은 이 공개판 범위 밖이다. 고양이의 물리 발성기관, 고품질 하이브리드, 다성·합주와 개인화 모델도 완료로 표시하지 않았다. [구현·미검증 상태표](COMPLETION-MATRIX.md).
