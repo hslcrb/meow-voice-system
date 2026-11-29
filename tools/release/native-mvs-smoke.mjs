@@ -8,11 +8,8 @@ import {decodeWav,encodeWav} from '../../studio/core.mjs';
 const native = resolve(process.argv[2] ?? 'target/release/chimera');
 const root = mkdtempSync(join(tmpdir(),'mvs-native-test-'));
 try {
-  const score = join(root,'score.json'), backing = join(root,'mr.wav');
-  const input = {version:1, voice:'human', sampleRate:48000, end:1.4, notes:[
-    {start:.25, duration:.24, midi:64, lyric:'아'}, {start:.85, duration:.28, midi:67, lyric:'오'}
-  ]};
-  writeFileSync(score, JSON.stringify(input));
+  const score = resolve('studio/examples/native-ko.json'), backing = join(root,'mr.wav');
+  const input = JSON.parse(readFileSync(score,'utf8'));
   const mr = new Float32Array(48000 * 1.5);
   for (const n of input.notes) mr[Math.round(n.start * 48000)] = .45;
   writeFileSync(backing, encodeWav(mr,48000));

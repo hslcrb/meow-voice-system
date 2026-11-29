@@ -28,6 +28,7 @@ bun run test
 node --test studio/tests/*.test.mjs
 cargo build --locked -p chimera-cli --release
 tools/release/native-smoke.sh
+node tools/release/native-mvs-smoke.mjs
 bash crates/chimera-plugin/linux/build.sh --package
 bash crates/chimera-plugin/install-test.sh
 python3 tools/release/package.py out/mvs-release-candidate \
