@@ -41,6 +41,7 @@ node studio/cli.mjs render score.json --out meow.wav
 ## 문서 바로 가기
 
 - **처음이라면** [작업실 매뉴얼](docs/mvs/STUDIO.md) · [문서 지도](docs/mvs/README.md)
+- **다운로드 준비** [릴리즈 절차](docs/mvs/RELEASING.md) · [기능별 구현·검증 상태](docs/mvs/COMPLETION-MATRIX.md)
 - **검증 기록** [개발기](docs/mvs/DEVLOG.md) · [가사 공급처 비교](docs/mvs/LYRICS_PROVIDERS.md)
 - **개발한다면** [기여 안내](CONTRIBUTING.md) · [저장소 작업 지침](AGENTS.md) · [가창 작업실 스킬](.agents/skills/mvs-studio/SKILL.md)
 - **연구가 궁금하다면** [고양이·인간 생체음향](docs/mvs/BIOACOUSTICS.md) · [가창 설계](docs/mvs/SINGING.md) · [전체 도식](docs/mvs/DIAGRAMS.md) · [가상 악기·오케스트라](docs/mvs/VIRTUAL_INSTRUMENTS.md)

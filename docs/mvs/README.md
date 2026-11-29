@@ -54,6 +54,7 @@ flowchart TD
 | [가상 악기](VIRTUAL_INSTRUMENTS.md) | 가상 악기, 팝 밴드, 오케스트라 및 공간 음향 |
 | [계보 및 권리](PROVENANCE.md) | 포크 네트워크 분리, 원본 저작권과 독립 연구 계보 |
 | [시스템 구조](ARCHITECTURE.md) | Rust/WASM, 코드 연결 지점, 실시간 처리, UI |
+| [릴리즈](RELEASING.md) · [구현·검증 상태](COMPLETION-MATRIX.md) | 내려받기 형식, 검증, 연구 잔여 범위 |
 | [로드맵](ROADMAP.md) | 개발 순서, 검증, 운영, 위험 및 결정 사항 |
 
 ## 계보
