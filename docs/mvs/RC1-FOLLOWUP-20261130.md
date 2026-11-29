@@ -150,3 +150,16 @@ HOME="$test_home" XDG_CONFIG_HOME="$test_home" \
 grep -E '^(rate,|[0-9]+,)' state.log
 rmdir "$test_home"
 ~~~
+
+## 06시대 · 배포 MIDI 가져오기와 템포 경계
+
+직접 만든 MIDI 형식 0·1 두 가지와 PPQ 96·480·960을 곱했다. 120→60 BPM 변화를 가로지르는 첫 음, 러닝 상태와 velocity 0의 note-off, 명시적 note-off와 끝 쉼표를 넣었다. 공개 Node CLI의 `midi-list`·`midi-import`, CLI ZIP의 파서와 독립 웹 ZIP의 파서 모듈을 비교했다. 웹 모듈은 Node에서 호출했으므로 브라우저 파일 선택기나 DOM은 검증 범위 밖이다.
+
+- 6/6 가져오기에서 세 경로의 악보가 동일했다. 독립 계산값은 첫 음 시작 0.25초·길이 0.75초, 둘째 시작 1.5초·길이 1초, 끝 쉼표 포함 3초다. 음정·원래 한글 자모·MIDI 세기 비율도 검사했다.
+- 잘못된 템포 트랙, 빠진 note-off, 단선율을 넘는 화음, 가사 개수, 없는 트랙의 다섯 조건은 세 경로에서 모두 거부했다. CLI 다섯 실패는 종료 코드 2로 새 파일이 없었고, 기존 출력에 같은 명령을 반복한 정상 악보 여섯 건도 덮어쓰지 않았다.
+- [시험기](evidence/20261130-rc1/release-midi-contract.mjs)와 [실측 JSON](evidence/20261130-rc1/release-midi-contract.json). 반복 실행의 결과도 바이트 단위로 동일했다. MIDI 형식 2·SMPTE나 임의의 악보 파일 전부를 지원한다는 주장은 아니다.
+
+~~~sh
+node release-midi-contract.mjs \
+  /path/to/unpacked/MVS-studio-cli /path/to/unpacked/MVS-studio-web
+~~~
