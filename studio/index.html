@@ -103,7 +103,8 @@
           <button type="button" class="button primary" id="render">♪ 목소리 만들기</button>
           <div class="audio-box">
             <label for="player">완성 음원 듣기</label>
-            <audio id="player" controls preload="none"></audio>
+            <audio id="player" controls preload="none" aria-describedby="playback-note"></audio>
+            <p id="playback-note" class="playback-note" hidden></p>
             <div class="downloads" hidden id="downloads"><a class="button secondary" id="vocal-download" download>보컬 WAV</a><a class="button secondary" id="mix-download" download>믹스 WAV</a></div>
           </div>
           <p id="status" role="status" aria-live="polite">악보가 준비되면 렌더 버튼을 눌러 봐.</p>
