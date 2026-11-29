@@ -1,5 +1,6 @@
 import { auditLrc, validateScore, encodeWav, decodeWav, parseLrc, playbackNoteIndex, playbackLoopRange } from './core.mjs';
 import {parseMidi,scoreFromMidi} from './midi.mjs';
+import {parseMusicXml} from './musicxml.mjs';
 
 // Only the shared Vite server includes the WASM application at the parent route.
 if (import.meta.env?.MODE) document.querySelector('.mast-tract')?.removeAttribute('hidden');
@@ -120,7 +121,7 @@ function localFile(id, limit) {
   return file;
 }
 
-for (const id of ['score-file', 'lyric-file', 'backing-file', 'midi-file']) {
+for (const id of ['score-file', 'lyric-file', 'backing-file', 'midi-file', 'musicxml-file']) {
   $(id).addEventListener('change', () => {
     $(`${id}-name`).textContent = $(id).files[0]?.name ?? '선택한 파일 없음';
   });
@@ -185,6 +186,25 @@ $('score-file').addEventListener('change', async () => {
     if (revision === scoreRevision) announce(`악보를 불러오지 못했어요. ${error.message}`, true);
   }
 });
+async function importMusicXml() {
+  const revision=invalidateScoreImport();
+  try {
+    const file=localFile('musicxml-file',SCORE_BYTES);
+    if (!file) return;
+    const voice=$('voice').value || 'hybrid', verse=$('musicxml-verse').value.trim();
+    const raw=await file.arrayBuffer();
+    if (revision!==scoreRevision) return;
+    const source=new TextDecoder('utf-8',{fatal:true}).decode(raw);
+    showScore(parseMusicXml(source,{voice,verse}));
+    announce(`${file.name} MusicXML 악보를 불러왔어요.`);
+  } catch (error) {
+    if (revision===scoreRevision) announce(`MusicXML을 불러오지 못했어요. ${error.message}`,true);
+  }
+}
+$('musicxml-file').addEventListener('change',importMusicXml);
+$('musicxml-apply').addEventListener('click',importMusicXml);
+$('musicxml-verse').addEventListener('input',invalidateScoreImport);
+
 let lrcText, lrcRevision = 0;
 function clearLrcAudit() {
   $('lrc-audit-results').replaceChildren();
