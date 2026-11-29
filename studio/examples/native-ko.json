@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "사람풍 두 음절 실험",
+  "sampleRate": 48000,
+  "voice": "human",
+  "end": 1.4,
+  "notes": [
+    {"start": 0.25, "duration": 0.24, "midi": 64, "lyric": "아"},
+    {"start": 0.85, "duration": 0.28, "midi": 67, "lyric": "오"}
+  ]
+}

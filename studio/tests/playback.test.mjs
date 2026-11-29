@@ -17,3 +17,13 @@ test('playback reports the exact active note or a rest at render sample boundari
   assert.equal(at(.75), -1);
   assert.equal(at(2), -1);
 });
+
+test('loop range is finite, at least 100ms and fully inside the rendered mix', () => {
+  const range = (start, end, duration=3.125) => core.playbackLoopRange(start, end, duration);
+  assert.deepEqual(range(.5, 1.2), {start:.5,end:1.2});
+  assert.deepEqual(range(0, 3.125), {start:0,end:3.125});
+  assert.deepEqual(range(.2, .3), {start:.2,end:.3});
+  for (const args of [[-.1, .5],[0, 3.126],[1,1],[1,1.09],[NaN,1],[0,Infinity],[0,1,NaN]]) {
+    assert.throws(() => range(...args), /반복 구간/);
+  }
+});

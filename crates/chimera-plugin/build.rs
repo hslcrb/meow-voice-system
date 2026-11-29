@@ -36,6 +36,8 @@ fn main() {
     let dist = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../dist");
     println!("cargo:rerun-if-changed={}", dist.display());
     println!("cargo:rerun-if-changed=build.rs");
+    let out = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
+    let snapshots = out.join("web-assets");
     let mut files = Vec::new();
     walk(&dist, &mut files);
     files.sort();
@@ -46,9 +48,13 @@ fn main() {
         if rel.ends_with(".map") || rel.starts_with("shows/") || rel == "data/cmudict.txt.gz" {
             continue;
         }
-        let _ = writeln!(table, "    ({:?}, {:?}, include_bytes!({:?})),", format!("/{rel}"), mime(&rel), f.canonicalize().unwrap().display().to_string());
+        // Rustdoc may compile later than Cargo's library step. Do not leave its generated
+        // include_bytes! calls pointing at dist, which Vite empties while rebuilding.
+        let snapshot = snapshots.join(&rel);
+        std::fs::create_dir_all(snapshot.parent().unwrap()).unwrap();
+        std::fs::copy(f, &snapshot).unwrap();
+        let _ = writeln!(table, "    ({:?}, {:?}, include_bytes!({:?})),", format!("/{rel}"), mime(&rel), snapshot.display().to_string());
     }
     table.push_str("];\n");
-    let out = Path::new(&std::env::var("OUT_DIR").unwrap()).join("assets.rs");
-    std::fs::write(out, table).unwrap();
+    std::fs::write(out.join("assets.rs"), table).unwrap();
 }

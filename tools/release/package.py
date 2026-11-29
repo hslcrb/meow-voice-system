@@ -10,7 +10,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[2]
 NOTICE = ('LICENSE', 'docs/mvs/PROVENANCE.md', 'docs/mvs/STUDIO.md')
 CLI = ('studio/cli.mjs', 'studio/core.mjs', 'studio/midi.mjs', 'studio/musicxml.py',
-       'studio/film.py', 'studio/examples/meow.json', 'studio/examples/meow.musicxml')
+       'studio/film.py', 'studio/examples/meow.json', 'studio/examples/meow.musicxml', 'studio/examples/native-ko.json')
 
 
 def archive(dest, sources):

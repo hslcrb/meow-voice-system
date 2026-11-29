@@ -79,3 +79,15 @@ test('CLI reports LRC offsets from local score without changing either input',()
     assert.notEqual(invoke('lrc-audit',score,'--lyrics',lrc,'--tolerance-ms','abc').status,0);
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
+
+test('a rejected second WAV leaves the original file and no partial mix',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'mvs-dual-output-'));
+  try {
+    const mix=join(dir,'new.wav'), stem=join(dir,'original.wav');
+    writeFileSync(stem, 'existing');
+    const result=invoke('render','studio/examples/meow.json','--out',mix,'--vocal',stem);
+    assert.notEqual(result.status,0);
+    assert.equal(readFileSync(stem,'utf8'),'existing');
+    assert.throws(()=>readFileSync(mix), {code:'ENOENT'});
+  } finally{rmSync(dir,{recursive:true,force:true});}
+});

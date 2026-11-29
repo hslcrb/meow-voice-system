@@ -69,7 +69,7 @@
           </div>
         </div>
         <details class="imports">
-          <summary>파일에서 가져오기 <span>JSON · LRC · MIDI</span></summary>
+          <summary>파일에서 가져오기 <span>JSON · LRC · MIDI · MusicXML</span></summary>
           <div class="import-grid">
             <label>악보 JSON<span class="file-control"><input id="score-file" type="file" accept=".json,application/json"><span class="file-button" aria-hidden="true">파일 선택</span><span class="file-name" id="score-file-name" aria-hidden="true">선택한 파일 없음</span></span></label>
             <label>가사 LRC 미리보기<span class="file-control"><input id="lyric-file" type="file" accept=".lrc,text/plain"><span class="file-button" aria-hidden="true">파일 선택</span><span class="file-name" id="lyric-file-name" aria-hidden="true">선택한 파일 없음</span></span></label>
@@ -81,6 +81,13 @@
             <p id="lrc-audit-hint">기본 120ms 범위로 음표 시작을 확인해요. 가사나 악보는 변경하지 않아요.</p>
             <ol id="lrc-audit-results" aria-label="줄과 음표 시각 비교" hidden></ol>
           </div>
+          <fieldset class="midi">
+            <legend>가창 MusicXML 가져오기</legend>
+            <label>단선율 MusicXML<span class="file-control"><input id="musicxml-file" type="file" accept=".musicxml,.xml,application/xml,text/xml"><span class="file-button" aria-hidden="true">파일 선택</span><span class="file-name" id="musicxml-file-name" aria-hidden="true">선택한 파일 없음</span></span></label>
+            <label>가사 절 번호 (선택)<input id="musicxml-verse" type="text" maxlength="32" aria-describedby="musicxml-hint"></label>
+            <p id="musicxml-hint">절이 여러 개면 번호를 고른 뒤 다시 적용하세요. 압축 MXL은 지원하지 않습니다.</p>
+            <button type="button" class="button secondary" id="musicxml-apply">MusicXML 적용</button>
+          </fieldset>
           <fieldset class="midi">
             <legend>MIDI 선율 가져오기</legend>
             <label>선율 MIDI<span class="file-control"><input id="midi-file" type="file" accept=".mid,.midi,audio/midi"><span class="file-button" aria-hidden="true">파일 선택</span><span class="file-name" id="midi-file-name" aria-hidden="true">선택한 파일 없음</span></span></label>
@@ -105,6 +112,16 @@
             <label for="player">완성 음원 듣기</label>
             <audio id="player" controls preload="none" aria-describedby="playback-note"></audio>
             <p id="playback-note" class="playback-note" hidden></p>
+            <details id="loop-controls" class="loop-controls" hidden>
+              <summary>구간 반복</summary>
+              <div class="loop-fields">
+                <label>시작 (초)<input id="loop-start" type="number" min="0" step="any"></label>
+                <label>끝 (초)<input id="loop-end" type="number" min="0" step="any"></label>
+                <button type="button" class="button secondary" id="loop-apply">반복 적용</button>
+                <button type="button" class="button secondary" id="loop-clear" disabled>반복 해제</button>
+              </div>
+              <p id="loop-status" role="status" aria-live="polite">반복 꺼짐</p>
+            </details>
             <div class="downloads" hidden id="downloads"><a class="button secondary" id="vocal-download" download>보컬 WAV</a><a class="button secondary" id="mix-download" download>믹스 WAV</a></div>
           </div>
           <p id="status" role="status" aria-live="polite">악보가 준비되면 렌더 버튼을 눌러 봐.</p>

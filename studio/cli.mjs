@@ -1,12 +1,16 @@
-import {readFile,writeFile,stat} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {readFile,writeFile,stat,mkdtemp,rm,open} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {fileURLToPath} from 'node:url';
-import {auditLrc, decodeWav, encodeWav, parseLrc, renderScore, validateScore} from './core.mjs';
+import {auditLrc, chimeraScore, decodeWav, encodeWav, mixVocalBacking, parseLrc, renderScore, validateScore} from './core.mjs';
 import {parseMidi,scoreFromMidi} from './midi.mjs';
 
 const help=`먀용 스튜디오
   node studio/cli.mjs validate <score.json>
   node studio/cli.mjs render <score.json> --out <mix.wav> [--backing <pcm16.wav>] [--vocal <stem.wav>]
+  node studio/cli.mjs render-native <score.json> --native <chimera> --out <mix.wav> [--backing <pcm16.wav>]
   node studio/cli.mjs show <score.json> --out <stage.html> [--backing <pcm16.wav>]
   node studio/cli.mjs lrc <lyrics.lrc>
   node studio/cli.mjs lrc-audit <score.json> --lyrics <lyrics.lrc> [--tolerance-ms N]
@@ -19,7 +23,22 @@ const readBounded=async(path,max)=>{
   return readFile(path);
 };
 const getWav=async(path)=>path?decodeWav(await readBounded(path,231_000_000)):undefined;
+const runNative=promisify(execFile);
 const outputFile=async(path,bytes)=>writeFile(path,bytes,{flag:'wx'});
+async function outputPair(entries) {
+  const created = [];
+  try {
+    // Reserve both paths exclusively before writing either output.
+    for (const [path, bytes] of entries) created.push({path,bytes,handle:await open(path,'wx')});
+    for (const {handle,bytes} of created) await handle.writeFile(bytes());
+    for (const {handle} of created) await handle.close();
+  } catch (error) {
+    for (const {handle} of created) await handle.close().catch(()=>{});
+    const cleanup = await Promise.allSettled(created.map(({path})=>rm(path)));
+    if (cleanup.some(result=>result.status==='rejected')) throw Error('WAV 저장과 새 출력 파일 정리에 실패했습니다.',{cause:error});
+    throw error;
+  }
+}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function stageHtml(score,data) {
@@ -49,12 +68,29 @@ export async function providerCandidates(query,fetcher=fetch) {
   return data.slice(0,20).map(x=>({id:x.id,title:x.track_name??x.trackName??x.name,artist:x.artist_name??x.artistName,album:x.album_name??x.albumName,duration:x.duration,
     hasSyncedLyrics:x.has_synced_lyrics??x.hasSyncedLyrics??x.has_synced}));
 }
+async function nativeRender(raw, binary, backing) {
+  const {score, melody} = chimeraScore(raw);
+  const temp = await mkdtemp(join(tmpdir(),'mvs-chimera-'));
+  try {
+    const input = join(temp,'melody.json'), output = join(temp,'voice.wav');
+    await outputFile(input,JSON.stringify(melody));
+    await runNative(resolve(binary),['render','notes',input,output],{timeout:180_000,maxBuffer:64_000,windowsHide:true});
+    const {sampleRate, samples} = await getWav(output);
+    if (sampleRate !== score.sampleRate) throw Error('네이티브 렌더가 48 kHz WAV를 반환하지 않았습니다.');
+    const last = score.notes.at(-1);
+    const vocal = new Float32Array(Math.round((score.end ?? last.start + last.duration) * sampleRate));
+    vocal.set(samples.subarray(0,vocal.length));
+    return {sampleRate,mix:mixVocalBacking(vocal,sampleRate,backing)};
+  } finally {
+    await rm(temp,{recursive:true,force:true});
+  }
+}
 async function main(args) {
   if(!args.length||args[0]==='--help'){console.log(help);return;}
   const [op,input,...tail]=args;
-  if(!['validate','render','show','lrc','lrc-audit','provider-check','midi-list','midi-import'].includes(op)||!input) throw Error(help);
+  if(!['validate','render','render-native','show','lrc','lrc-audit','provider-check','midi-list','midi-import'].includes(op)||!input) throw Error(help);
   const options={};
-  const allowed=op==='render'?['--out','--backing','--vocal']:op==='show'?['--out','--backing']:op==='midi-import'?['--track','--lyrics','--out']:op==='lrc-audit'?['--lyrics','--tolerance-ms']:[];
+  const allowed=op==='render'?['--out','--backing','--vocal']:op==='render-native'?['--out','--backing','--native']:op==='show'?['--out','--backing']:op==='midi-import'?['--track','--lyrics','--out']:op==='lrc-audit'?['--lyrics','--tolerance-ms']:[];
   for(let i=0;i<tail.length;i+=2){
     const k=tail[i],v=tail[i+1];
     if(!allowed.includes(k)||!v||v.startsWith('--')||Object.hasOwn(options,k)) throw Error('지원하지 않거나 값이 없는 옵션: '+k);
@@ -88,9 +124,13 @@ async function main(args) {
   if(op==='validate'){console.log(JSON.stringify({title:score.title,voice:score.voice,call:score.call,sampleRate:score.sampleRate,end:score.end,articulation:score.articulation,notes:score.notes.length}));return;}
   const out=options['--out'],stem=options['--vocal'];
   if(!out?.toLowerCase().endsWith(op==='show'?'.html':'.wav')||(stem&&(!stem.toLowerCase().endsWith('.wav')||resolve(stem)===resolve(out)))) throw Error('서로 다른 유효한 출력 파일 경로를 지정해 주세요.');
-  const data=renderScore(score,{backing:await getWav(options['--backing'])});
-  await outputFile(out,op==='show'?stageHtml(score,data):encodeWav(data.mix,data.sampleRate));
-  if(stem) await outputFile(stem,encodeWav(data.vocal,data.sampleRate));
+  if(op==='render-native' && !options['--native']) throw Error('네이티브 렌더에는 신뢰하는 chimera 실행 파일을 --native로 지정해야 합니다.');
+  const backing=await getWav(options['--backing']);
+  const data=op==='render-native' ? await nativeRender(score,options['--native'],backing) : renderScore(score,{backing});
+  if(stem) await outputPair([
+    [out,()=>encodeWav(data.mix,data.sampleRate)], [stem,()=>encodeWav(data.vocal,data.sampleRate)]
+  ]);
+  else await outputFile(out,op==='show'?stageHtml(score,data):encodeWav(data.mix,data.sampleRate));
   console.log(JSON.stringify({out,stem,seconds:data.mix.length/data.sampleRate,sampleRate:data.sampleRate}));
 }
 
