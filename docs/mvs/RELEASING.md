@@ -50,3 +50,17 @@ Rust·Bun이 없어도 `python3 tools/release/package.py out/mvs-studio-candidat
 2. 이미 사용된 태그가 없는지 확인한다. 릴리즈는 명시적으로 MVS 저장소의 검증된 main SHA에만 연결한다.
 3. 프리릴리즈 초안에 실제 검증한 파일만 넣는다. Windows/macOS 네이티브 및 실기 DAW 미검증은 본문에 적는다.
 4. 초안을 열어 태그·대상·파일 수를 대조한 뒤 게시한다. GitHub에서 파일을 다시 받아 SHA-256을 로컬과 대조한다. 확인할 수 없으면 등록 완료로 보고하지 않는다.
+
+## Windows x64 교차 빌드 (검증용, 배포 목록 제외)
+
+Linux에서 Rust 1.100.1과 MinGW GCC/G++ 14.2를 사용해 CLI EXE와 CLAP/VST3용 DLL을 링크했다. 이 결과는 Windows에서 실행해 확인한 릴리즈 후보가 아니다. 본판은 Windows의 도구 체인과 실제 DAW에서 검증해야 한다.
+
+1. Rust에 `x86_64-pc-windows-gnu` 타깃을 설치한다. MinGW의 x64 GCC, G++, AR를 준비한다. Cargo 링커 및 `CC_x86_64_pc_windows_gnu`, `CXX_x86_64_pc_windows_gnu`, `AR_x86_64_pc_windows_gnu`가 이 도구를 가리켜야 한다.
+2. `cargo build --locked -p chimera-cli --release --target x86_64-pc-windows-gnu`를 실행한다.
+3. 플러그인에 들어갈 검증된 통합 웹 `dist`를 준비한다. Linux의 케이스 구분 파일시스템에서 상속 의존성이 요청하는 `-lShell32`를 찾을 수 있도록 교차 도구 체인 검색 경로에 `libShell32.a → libshell32.a`를 둔다. `FOLDERID_LocalAppData` 및 `FOLDERID_ProgramFilesCommon`은 `libuuid.a`로 해소한다.
+4. 이번 산출물은 링크 명령의 개별 `-lstdc++`를 `-Wl,-Bstatic -lstdc++ -Wl,-Bdynamic`으로 감싸 `libstdc++-6.dll`이 없어도 되게 구성했다. 나머지 라이브러리의 기존 링크 모드를 바꾸지 않는다. `cargo rustc --locked -p chimera-plugin --profile plugin --target x86_64-pc-windows-gnu --lib -- -C link-arg=-luuid`로 빌드한다.
+5. Linux에서 `python3 tools/release/windows-pe-smoke.py target/x86_64-pc-windows-gnu/release/chimera.exe target/x86_64-pc-windows-gnu/plugin/chimera_plugin.dll`을 실행한다. PE32+ x64, 콘솔·DLL 구분, CLAP/VST3 진입점, 가져온 DLL 이름과 SHA-256을 기록한다. 실제 DLL 로드나 WAV 생성은 이 정적 검사에 포함되지 않는다.
+
+GNU DLL은 `WebView2Loader.dll`을 직접 요구한다. 검증용 ZIP에는 Microsoft DLL 또는 WebView2 Runtime을 재포장하지 않았고 플러그인 설치 프로그램도 포함하지 않는다. Windows에서 진행할 때는 [Microsoft의 WebView2 배포 지침](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/distribution)에 따라 올바른 x64 로더와 Runtime을 준비하거나, 기존 Windows/MSVC 스크립트의 본판 경로를 사용한다.
+
+Windows에서 CLI는 저장소 루트의 `node tools/release/native-mvs-smoke.mjs <chimera.exe 경로>`로 실제 PCM을 확인한다. 플러그인은 DAW의 전용 테스트 프로필에서 초기 검색, 각 포맷 팩토리, MIDI 음성 출력, WebView2 편집창과 재시작을 점검한다. 네이티브 검증이 끝날 때까지 교차 바이너리는 별도 검증용으로 보관한다.
