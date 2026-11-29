@@ -1,4 +1,4 @@
-import { auditLrc, validateScore, encodeWav, decodeWav, parseLrc } from './core.mjs';
+import { auditLrc, validateScore, encodeWav, decodeWav, parseLrc, playbackNoteIndex } from './core.mjs';
 import {parseMidi,scoreFromMidi} from './midi.mjs';
 
 // Only the shared Vite server includes the WASM application at the parent route.
@@ -281,7 +281,29 @@ $('midi-apply').addEventListener('click',()=>{
   } catch(error){announce(error.message,true);}
 });
 
+let playbackScore;
+let playbackIndex = -1;
+function updatePlayback() {
+  if (!playbackScore) return;
+  const player = $('player');
+  const {notes, sampleRate} = playbackScore;
+  const index = player.ended ? -1 : playbackNoteIndex(notes, player.currentTime, sampleRate);
+  if (index === playbackIndex) return;
+  $('notes').children[playbackIndex]?.removeAttribute('data-playing');
+  playbackIndex = index;
+  $('notes').children[index]?.setAttribute('data-playing', '');
+  $('playback-note').textContent = index < 0 ? '보컬 쉼' : `${index + 1}번 음표 · ${notes[index].lyric}`;
+}
+for (const event of ['loadedmetadata', 'timeupdate', 'seeking', 'seeked', 'play', 'pause', 'ended']) {
+  $('player').addEventListener(event, updatePlayback);
+}
+
 function discardUrls() {
+  playbackScore = undefined;
+  $('notes').children[playbackIndex]?.removeAttribute('data-playing');
+  playbackIndex = -1;
+  $('playback-note').hidden = true;
+  $('playback-note').textContent = '';
   $('player').pause();
   $('player').removeAttribute('src');
   $('player').load();
@@ -332,7 +354,11 @@ $('render').addEventListener('click', async () => {
     const filename = fileStem(score.title);
     const vocalUrl = waveUrl(vocal, sampleRate);
     const mixUrl = waveUrl(mix, sampleRate);
+    playbackScore = score;
+    playbackIndex = -2;
+    $('playback-note').hidden = false;
     $('player').src = mixUrl;
+    updatePlayback();
     $('vocal-download').href = vocalUrl;
     $('vocal-download').download = `${filename}-보컬.wav`;
     $('mix-download').href = mixUrl;

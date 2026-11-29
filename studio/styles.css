@@ -24,3 +24,6 @@
   .mast { min-height: 53px; height: auto; flex-wrap: wrap; column-gap: 9px; row-gap: 1px; padding-block: 6px; }
   .mast-tract { font-size: .8rem; }
 }
+
+.playback-note { margin: .35rem 0; font-weight: 700; overflow-wrap: anywhere; }
+.note[data-playing] { outline: 2px solid currentColor; outline-offset: 2px; }

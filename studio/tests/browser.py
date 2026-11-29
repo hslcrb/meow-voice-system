@@ -90,7 +90,10 @@ def check_score_race(page):
             return new Promise((resolve, reject) => pending.set(this.name, {resolve, reject}));
         };
         window.fetch = (...args) => {
-            if (!window.mvsScoreTest.deferExample || !String(args[0]).endsWith('/examples/meow.json')) {
+            // Vite inlines the same small JSON; the standalone build fetches a file.
+            const url = String(args[0]);
+            const example = url.endsWith('/examples/meow.json') || url.startsWith('data:application/json;');
+            if (!window.mvsScoreTest.deferExample || !example) {
                 return fetcher(...args);
             }
             return new Promise((resolve, reject) => pending.set('example', {resolve, reject}));
@@ -279,6 +282,30 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
             page.screenshot(path=str(shot / "studio-desktop.png"), full_page=True)
         if shot and width == 375:
             page.screenshot(path=str(shot / "studio-mobile.png"), full_page=True)
+        if width == 375:
+            playback = page.locator("#playback-note")
+            expect(playback).to_be_hidden()
+            page.locator("#render").click()
+            expect(playback).to_have_text("보컬 쉼")
+            player = page.locator("#player")
+            player.evaluate("audio => { audio.preload = 'metadata'; }")
+            page.wait_for_function("document.querySelector('#player').readyState >= 1")
+            for seconds, label, index in [
+                (0.2, "1번 음표 · 먀", 0), (0.645, "보컬 쉼", None),
+                (0.9, "2번 음표 · 용", 1), (0.0, "보컬 쉼", None),
+            ]:
+                player.evaluate("(audio, seconds) => { audio.currentTime = seconds; }", seconds)
+                expect(playback).to_have_text(label)
+                active = page.locator(".note[data-playing]")
+                expect(active).to_have_count(int(index is not None))
+                if index is not None:
+                    expect(page.locator(".note").nth(index)).to_have_attribute("data-playing", "")
+            page.locator("#title").fill("재생 무효화 테스트")
+            expect(playback).to_be_hidden()
+            expect(page.locator(".note[data-playing]")).to_have_count(0)
+            page.locator("#example").click()
+            expect(page.locator("#title")).to_have_value("우리 집 고양이 데뷔 무대")
+            print("375 px seeks update the active note or rest, and editing clears playback")
         page.locator("#add-note").click()
         assert page.locator("#notes .note").count() == 6
         page.locator("#notes .remove").last.click()

@@ -136,6 +136,20 @@ function noteInto(out,n,s,voice,call,nasalCoda) {
     out[from+j]=clamp(x*n.velocity*attack*release,-.94,.94);
   }
 }
+// Find the last scheduled start at the playback sample, then exclude end/rest frames.
+export function playbackNoteIndex(notes, seconds, sampleRate) {
+  if (!Number.isFinite(seconds) || seconds < 0) return -1;
+  const sample = Math.floor(seconds * sampleRate + 1e-8);
+  let lo = 0, hi = notes.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (Math.round(notes[mid].start * sampleRate) <= sample) lo = mid + 1;
+    else hi = mid;
+  }
+  const note = notes[lo - 1];
+  return note && sample < Math.round((note.start + note.duration) * sampleRate) ? lo - 1 : -1;
+}
+
 export function renderScore(raw,{backing}={}) {
   const score=validateScore(raw),s=score.sampleRate,last=score.notes.at(-1);
   if(backing&&(!Number.isInteger(backing.sampleRate)||backing.sampleRate<8000||backing.sampleRate>192000||
