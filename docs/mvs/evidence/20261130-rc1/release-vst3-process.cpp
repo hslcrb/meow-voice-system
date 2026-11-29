@@ -48,10 +48,11 @@ struct Events final:IEventList{
  tresult PLUGIN_API addEvent(Event& e)override{items.push_back(e);return kResultOk;}
 };
 struct Result{std::vector<float> output;size_t blocks{};};
-static Result run(IPluginFactory *f,const PClassInfo &cls,Host &host,int rate,int block,bool send){
+static Result run(IPluginFactory *f,const PClassInfo &cls,Host &host,int rate,int block,bool send,void (*configure)(IComponent *,void *)=nullptr,void *cfg=nullptr,void (*after)(IComponent *,void *)=nullptr,IParameterChanges *changes=nullptr){
  void *raw=nullptr;need(f->createInstance(cls.cid,INLINE_UID_OF(IComponent),&raw)==kResultOk&&raw,"create IComponent failed");
  auto *p=static_cast<IComponent*>(raw);
  need(p->initialize(&host)==kResultOk,"initialize failed");
+ if(configure)configure(p,cfg);
  raw=nullptr;need(p->queryInterface(INLINE_UID_OF(IAudioProcessor),&raw)==kResultOk&&raw,"query IAudioProcessor failed");
  auto *proc=static_cast<IAudioProcessor*>(raw);
  need(p->getBusCount(kAudio,kInput)==0&&p->getBusCount(kAudio,kOutput)==1&&p->getBusCount(kEvent,kInput)==1,"unexpected buses");
@@ -81,7 +82,7 @@ static Result run(IPluginFactory *f,const PClassInfo &cls,Host &host,int rate,in
        events.addEvent(e);
      }
      AudioBusBuffers b;b.numChannels=2;b.channelBuffers32=channels;
-     ProcessData d;d.processMode=kOffline;d.numSamples=n;d.numOutputs=1;d.outputs=&b;d.inputEvents=&events;
+     ProcessData d;d.processMode=kOffline;d.numSamples=n;d.numOutputs=1;d.outputs=&b;d.inputEvents=&events;d.inputParameterChanges=pos==0?changes:nullptr;
      need(proc->process(d)==kResultOk,"process failed");
      for(int i=0;i<n;i++){need(std::isfinite(left[i])&&std::isfinite(right[i]),"nonfinite or unwritten output");need(left[i]==right[i],"unequal stereo buffers");result.output[pos+i]=left[i];}
      result.blocks++;
@@ -90,6 +91,7 @@ static Result run(IPluginFactory *f,const PClassInfo &cls,Host &host,int rate,in
  });
  audio.join();
  need(p->setActive(false)==kResultOk,"setActive false failed");
+ if(after)after(p,cfg);
  proc->release();need(p->terminate()==kResultOk,"terminate failed");p->release();
  return result;
 }
@@ -122,4 +124,5 @@ int main(int argc,char **argv){
    std::printf("%d,%d,%zu,%zu,%zu,%.9f,%.9f,%.9f\n",rate,block,a.output.size(),a.blocks,first,quiet,peak,std::sqrt(sq/a.output.size()));
  }
  f->release();need(finish()&&dlclose(so)==0,"module exit failed");
+ return 0;
 }

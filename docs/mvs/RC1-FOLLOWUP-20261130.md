@@ -124,3 +124,29 @@ HOME="$test_home" XDG_CONFIG_HOME="$test_home" \
   ./release-clap-state /absolute/path/to/CHIMERA.clap
 rmdir "$test_home"
 ~~~
+
+## 06시대 · Linux VST3 상태는 오디오에 복원되지만 호스트 컨트롤러는 별개
+
+같은 공개 Linux 모듈의 VST3 컴포넌트에서 호스트가 첫 블록의 `IParameterChanges`를 통해 Gain -12dB를 전송했다. 저장은 처리와 비활성화 뒤 `IComponent::getState`, 복원은 새 컴포넌트에서 활성화 전 `IComponent::setState`로 수행했다. 둘은 각각 936B를 쓰고 모두 읽었다. Gain을 음원에 실제로 적용했는지 비교하지 않은 단순 컨트롤러 호출은 검증으로 세지 않았다.
+
+| 샘플률 / 블록 | 기본 RMS | 복원 RMS | 자동화 렌더와 복원 렌더가 완전히 같아지는 첫 프레임(0부터) |
+| --- | ---: | ---: | ---: |
+| 44.1 kHz / 64 | 0.243334022 | 0.061122741 | 881 |
+| 48 kHz / 128 | 0.242764993 | 0.060979807 | 959 |
+| 96 kHz / 512 | 0.240499964 | 0.060410858 | 1,919 |
+
+세 복원 렌더 모두 설정한 감쇠를 보여줬고, 약 20ms 뒤부터 자동화·복원 사이 **총 80,886개 한 채널 Float32 프레임이 바이트 단위로 일치**했다. 시작부터 두 출력을 같다고 보지는 않는다. 태그 코드의 Gain 자동화에는 20ms 선형 스무딩이 있다. 호스트 읽기 오류의 3/3은 `setState` 실패와 기본 파형 유지로 처리했다. 격리 홈에서 반복한 [CSV](evidence/20261130-rc1/release-vst3-state.filtered.csv)도 같았다.
+
+**관측된 미해결 경계:** 활성화 전 오디오 컴포넌트의 로드는 성공했으나, 손수 만든 호스트에서 직후 컨트롤러 `getParamNormalized`는 저장한 0.428571433이 아니라 새 인스턴스 기본값 0.714285731이었다. 상태 스트림을 되감아 준 `IEditController::setComponentState`는 Linux에서 `kNotImplemented`(3)를 반환했다. 소리는 복원된 Gain을 따랐지만 이 시점의 컨트롤러 표시는 따라오지 않았다. 실제 DAW가 표시를 어떻게 갱신하는지, 활성화 후 표시, 전체 편집기·설정 호환은 이 시험으로 판단하지 않는다.
+
+[상태 시험기](evidence/20261130-rc1/release-vst3-state.cpp)를 [앞 절 호스트](evidence/20261130-rc1/release-vst3-process.cpp)와 같은 폴더에 두고, 공식 헤더로 다음과 같이 실행한다. 디버그를 stdout에 섞는 공개 래퍼 때문에 CSV 행만 별도로 골랐다.
+
+~~~sh
+c++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -pthread \
+  -I "$SDK_INCLUDE" release-vst3-state.cpp -ldl -o release-vst3-state
+test_home=$(mktemp -d)
+HOME="$test_home" XDG_CONFIG_HOME="$test_home" \
+  ./release-vst3-state /absolute/path/to/CHIMERA.so > state.log
+grep -E '^(rate,|[0-9]+,)' state.log
+rmdir "$test_home"
+~~~
