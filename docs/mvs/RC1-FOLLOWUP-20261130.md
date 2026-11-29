@@ -85,3 +85,19 @@ diff -r vst-traces clap-traces
 ~~~
 
 두 호스트에 출력 폴더를 인수로 넘기면 비교용 원시 Float32 파일을 만든다. 위 재현에서 CLAP 호스트는 CLAP Note 결과만 비교 폴더에 쓴다. 생성 음원과 원시 파형은 저장소에 추가하지 않았다.
+
+## 05시대 · Linux 네이티브 CLI 연동과 첫 음표 앞 신호
+
+공개 `MVS-studio-cli.zip`의 `render-native`와 `MVS-chimera-cli-linux-x86_64.zip`의 실제 Rust 실행 파일을 소스 트리와 다른 임시 폴더에서 실행했다. 창작 한글 악보 세 개(앞 여유와 중간 쉼표·명시 끝, 0초에서 이어지는 두 음, 분해형 한글 NFC 정규화)에 대해, 직접 작성한 네이티브 입력으로 Rust CLI를 별도 실행했다. 그 원본 PCM에서 Python 표준 라이브러리로 목표 길이와 스테레오 다운믹스·선형 리샘플링·믹스·PCM16 변환을 따로 계산했다.
+
+- 무반주, 22.05 kHz 모노, 32 kHz 및 96 kHz 스테레오 × 세 악보 = **12/12 일치**, **690,480 PCM16 샘플** 전부 동일. 96 kHz 반주는 보컬보다 긴 상태도 비교했다. 이 비교는 같은 Rust 음원을 사용해 CLI 연결과 후처리를 대조한 것이지, 서로 다른 합성기의 일치나 음질 평가가 아니다.
+- 허용되지 않는 샘플률·보컬·조음·길이·가사·음정·세기 9건, 실행 파일 없음·기존 출력 경로·미지원 스템 옵션 3건은 모두 의도한 진단과 종료 코드 2를 반환했다. 기존 파일 내용은 보존됐고 실패로 새 WAV가 생성되지 않았다. 정상과 실패 경로 뒤 네이티브 임시 폴더도 남지 않았다.
+- **첫 음표 시작이 WAV의 무음 보장 시점은 아니다.** 무반주 `아·오`의 첫 음표는 250ms인데 최초 비영 샘플은 181.771ms(68.229ms 앞, 시작 전 PCM16 피크 5,251)였다. `먀·용`은 첫 음표 125ms에서 최초 비영 샘플 0.271ms(124.729ms 앞, 피크 14,095)였다. 두 사례 모두 직접 Rust 출력에서도 재현됐다. [태그의 구절 계획기](https://github.com/hslcrb/meow-voice-system/blob/1b4a0299b89ba0945e30e65288b04e3477b9fe69/crates/chimera/src/phonetics/sing.rs)는 자음·활음 등을 박보다 앞에 둘 수 있다. 여기서는 최초 PCM 신호를 계측했으며 모음의 정확한 시작이나 청감일치의 근거는 아니다. 타임라인에 절대 무음이 필요한 사용처는 별도 규약·검사가 필요하다.
+
+[시험기](evidence/20261130-rc1/release-native-check.py)와 [원시 요약 JSON](evidence/20261130-rc1/release-native-check.json)을 남겼다. 같은 배포물로 두 번째 실행한 JSON도 동일했다. 음원은 저장소에 올리지 않았다.
+
+~~~sh
+python3 release-native-check.py \
+  /path/to/unpacked/MVS-studio-cli \
+  /path/to/unpacked/MVS-chimera-cli-linux-x86_64/chimera
+~~~
