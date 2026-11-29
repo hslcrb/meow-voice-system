@@ -105,6 +105,16 @@
             <label for="player">완성 음원 듣기</label>
             <audio id="player" controls preload="none" aria-describedby="playback-note"></audio>
             <p id="playback-note" class="playback-note" hidden></p>
+            <details id="loop-controls" class="loop-controls" hidden>
+              <summary>구간 반복</summary>
+              <div class="loop-fields">
+                <label>시작 (초)<input id="loop-start" type="number" min="0" step="any"></label>
+                <label>끝 (초)<input id="loop-end" type="number" min="0" step="any"></label>
+                <button type="button" class="button secondary" id="loop-apply">반복 적용</button>
+                <button type="button" class="button secondary" id="loop-clear" disabled>반복 해제</button>
+              </div>
+              <p id="loop-status" role="status" aria-live="polite">반복 꺼짐</p>
+            </details>
             <div class="downloads" hidden id="downloads"><a class="button secondary" id="vocal-download" download>보컬 WAV</a><a class="button secondary" id="mix-download" download>믹스 WAV</a></div>
           </div>
           <p id="status" role="status" aria-live="polite">악보가 준비되면 렌더 버튼을 눌러 봐.</p>

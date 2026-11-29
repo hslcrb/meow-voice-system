@@ -27,3 +27,9 @@
 
 .playback-note { margin: .35rem 0; font-weight: 700; overflow-wrap: anywhere; }
 .note[data-playing] { outline: 2px solid currentColor; outline-offset: 2px; }
+
+.loop-controls summary { cursor: pointer; font-weight: 700; }
+.loop-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin-top: .5rem; }
+.loop-fields label { display: grid; gap: .25rem; }
+.loop-fields input { min-width: 0; width: 100%; }
+#loop-status { margin: .35rem 0 0; }

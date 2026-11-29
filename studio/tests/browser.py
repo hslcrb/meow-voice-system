@@ -300,8 +300,31 @@ with sync_playwright() as p, tempfile.TemporaryDirectory() as tmp:
                 expect(active).to_have_count(int(index is not None))
                 if index is not None:
                     expect(page.locator(".note").nth(index)).to_have_attribute("data-playing", "")
+            controls = page.locator("#loop-controls")
+            controls.locator("summary").click()
+            page.locator("#loop-start").fill("0.2")
+            page.locator("#loop-end").fill("0.55")
+            page.locator("#loop-apply").click()
+            expect(page.locator("#loop-status")).to_have_text("0.2초부터 0.55초까지 반복")
+            # Force a seek across the end while actually playing; it must return to the loop.
+            player.evaluate("""async audio => {
+              await audio.play();
+              audio.currentTime = .9;
+            }""")
+            page.wait_for_function("""() => {
+              const player = document.querySelector('#player');
+              return !player.paused && !player.seeking && player.currentTime >= .2 && player.currentTime < .55;
+            }""")
+            player.evaluate("audio => audio.pause()")
+            page.locator("#loop-end").fill("0.21")
+            page.locator("#loop-apply").click()
+            expect(page.locator("#loop-status")).to_contain_text("이전 구간")
+            page.locator("#loop-clear").click()
+            expect(page.locator("#loop-status")).to_have_text("반복 꺼짐")
+            assert page.evaluate("document.documentElement.scrollWidth") <= 375
             page.locator("#title").fill("재생 무효화 테스트")
             expect(playback).to_be_hidden()
+            expect(controls).to_be_hidden()
             expect(page.locator(".note[data-playing]")).to_have_count(0)
             page.locator("#example").click()
             expect(page.locator("#title")).to_have_value("우리 집 고양이 데뷔 무대")

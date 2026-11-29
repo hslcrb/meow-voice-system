@@ -150,6 +150,14 @@ export function playbackNoteIndex(notes, seconds, sampleRate) {
   return note && sample < Math.round((note.start + note.duration) * sampleRate) ? lo - 1 : -1;
 }
 
+export function playbackLoopRange(start, end, duration) {
+  if (![start, end, duration].every(Number.isFinite) || start < 0 || end > duration ||
+      end - start < .1 - 1e-9) {
+    throw Error('반복 구간은 음원 안에서 0.1초 이상이어야 합니다.');
+  }
+  return {start, end};
+}
+
 export function renderScore(raw,{backing}={}) {
   const score=validateScore(raw),s=score.sampleRate,last=score.notes.at(-1);
   if(backing&&(!Number.isInteger(backing.sampleRate)||backing.sampleRate<8000||backing.sampleRate>192000||

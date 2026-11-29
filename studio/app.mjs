@@ -1,4 +1,4 @@
-import { auditLrc, validateScore, encodeWav, decodeWav, parseLrc, playbackNoteIndex } from './core.mjs';
+import { auditLrc, validateScore, encodeWav, decodeWav, parseLrc, playbackNoteIndex, playbackLoopRange } from './core.mjs';
 import {parseMidi,scoreFromMidi} from './midi.mjs';
 
 // Only the shared Vite server includes the WASM application at the parent route.
@@ -281,8 +281,8 @@ $('midi-apply').addEventListener('click',()=>{
   } catch(error){announce(error.message,true);}
 });
 
-let playbackScore;
-let playbackIndex = -1;
+let playbackScore, playbackLoop, playbackDuration = 0;
+let playbackIndex = -1, animationFrame = 0;
 function updatePlayback() {
   if (!playbackScore) return;
   const player = $('player');
@@ -294,12 +294,57 @@ function updatePlayback() {
   $('notes').children[index]?.setAttribute('data-playing', '');
   $('playback-note').textContent = index < 0 ? '보컬 쉼' : `${index + 1}번 음표 · ${notes[index].lyric}`;
 }
-for (const event of ['loadedmetadata', 'timeupdate', 'seeking', 'seeked', 'play', 'pause', 'ended']) {
-  $('player').addEventListener(event, updatePlayback);
+function clearLoop() {
+  playbackLoop = undefined;
+  $('loop-clear').disabled = true;
+  $('loop-status').textContent = '반복 꺼짐';
 }
+function syncPlayback({type} = {}) {
+  const player = $('player');
+  const loop = playbackLoop;
+  if (loop && !player.seeking) {
+    if (type === 'ended') {
+      player.currentTime = loop.start;
+      player.play().catch(() => {
+        clearLoop();
+        $('loop-status').textContent = '반복을 이어서 재생하지 못했습니다.';
+      });
+    } else if (!player.paused && (player.currentTime < loop.start || player.currentTime >= loop.end)) {
+      player.currentTime = loop.start;
+    }
+  }
+  updatePlayback();
+  if (!player.paused && !player.ended && !animationFrame) {
+    animationFrame = requestAnimationFrame(() => {
+      animationFrame = 0;
+      syncPlayback();
+    });
+  }
+}
+for (const event of ['loadedmetadata', 'timeupdate', 'seeking', 'seeked', 'play', 'pause', 'ended']) {
+  $('player').addEventListener(event, syncPlayback);
+}
+$('loop-apply').addEventListener('click', () => {
+  try {
+    const range = playbackLoopRange($('loop-start').valueAsNumber, $('loop-end').valueAsNumber, playbackDuration);
+    playbackLoop = range;
+    $('loop-clear').disabled = false;
+    $('loop-status').textContent = `${range.start}초부터 ${range.end}초까지 반복`;
+    syncPlayback();
+  } catch (error) {
+    $('loop-status').textContent = playbackLoop ? `${error.message} 이전 구간을 유지합니다.` : error.message;
+  }
+});
+$('loop-clear').addEventListener('click', clearLoop);
 
 function discardUrls() {
   playbackScore = undefined;
+  playbackDuration = 0;
+  clearLoop();
+  cancelAnimationFrame(animationFrame);
+  animationFrame = 0;
+  $('loop-controls').hidden = true;
+  $('loop-controls').open = false;
   $('notes').children[playbackIndex]?.removeAttribute('data-playing');
   playbackIndex = -1;
   $('playback-note').hidden = true;
@@ -355,6 +400,10 @@ $('render').addEventListener('click', async () => {
     const vocalUrl = waveUrl(vocal, sampleRate);
     const mixUrl = waveUrl(mix, sampleRate);
     playbackScore = score;
+    playbackDuration = mix.length / sampleRate;
+    $('loop-start').value = '0';
+    $('loop-end').value = String(playbackDuration);
+    $('loop-controls').hidden = playbackDuration < .1;
     playbackIndex = -2;
     $('playback-note').hidden = false;
     $('player').src = mixUrl;
