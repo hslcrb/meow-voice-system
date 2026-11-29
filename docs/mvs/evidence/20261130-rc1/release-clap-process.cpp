@@ -12,6 +12,8 @@
 #include <cstring>
 #include <dlfcn.h>
 #include <limits>
+#include <fstream>
+#include <string>
 #include <thread>
 #include <vector>
 
@@ -74,7 +76,7 @@ static Result render(const clap_plugin_factory_t *f,const char *id,const clap_ho
  return result;
 }
 int main(int argc,char **argv){
- need(argc==2,"usage: release-clap-process /abs/CHIMERA.clap");
+ need(argc==2||argc==3,"usage: release-clap-process /abs/CHIMERA.clap [output-dir]");
  void *so=dlopen(argv[1],RTLD_NOW|RTLD_LOCAL);if(!so){std::fprintf(stderr,"%s\n",dlerror());return 1;}
  auto *entry=static_cast<const clap_plugin_entry_t*>(dlsym(so,"clap_entry"));need(entry&&clap_version_is_compatible(entry->clap_version)&&entry->init(argv[1]),"entry/version/init failed");
  auto *f=static_cast<const clap_plugin_factory_t*>(entry->get_factory(CLAP_PLUGIN_FACTORY_ID));need(f&&f->get_plugin_count(f)==1,"missing or unexpected factory");
@@ -85,6 +87,10 @@ int main(int argc,char **argv){
  for(int rate:{16000,32000,44100,48000,96000})for(uint32_t block:{64,128,512})for(bool midi:{false,true}){
    auto c=render(f,d->id,&h,rate,block,false,midi), a=render(f,d->id,&h,rate,block,true,midi);
    need(c.output.size()==a.output.size(),"size mismatch");
+   if(argc==3&&!midi){
+     auto filename=std::string(argv[2])+"/"+std::to_string(rate)+"-"+std::to_string(block)+".f32";
+     std::ofstream dump(filename,std::ios::binary);dump.write(reinterpret_cast<const char *>(a.output.data()),a.output.size()*sizeof(float));need(static_cast<bool>(dump),"trace write failed");
+   }
    double peak=0,control_peak=0,sq=0;size_t start=a.output.size();
    for(size_t i=0;i<a.output.size();i++){
      peak=std::max(peak,std::abs(static_cast<double>(a.output[i])));

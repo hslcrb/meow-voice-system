@@ -48,7 +48,7 @@ Linux x86_64/glibc 2.41에서 공개 플러그인 ZIP의 `CHIMERA.clap`(SHA-256 
 | 16 kHz × 같은 블록·방언 | 6/6에서 명시적 최소 32 kHz 경고와 완전 무음, 충돌 없음 |
 | 이벤트를 하나도 보내지 않은 대조 | 30/30에서 피크 0 |
 
-한 실행에 새 인스턴스 60개, 오디오 처리 콜백 10,824번(대조 포함). 첫 합성 이벤트는 두 번째 블록의 17번째 프레임에 넣었다. 비무음 조건에서 대조와의 절대 차가 처음 `1e-4`를 넘는 지점은 이 입력보다 **83–121 샘플 뒤**였다. 이는 테스트한 기본 프리셋의 신호 시작 관측치이며 하드웨어 지연이나 전체 음표 타이밍 보증이 아니다. 보컬 피크는 0.75, RMS 약 0.2291–0.2434였고, 격리 홈에서 재실행한 [CSV](evidence/20261130-rc1/release-clap-process.csv)가 바이트 단위로 같았다. 처음에는 작업실이 허용하는 16 kHz를 플러그인도 발성할 것으로 가정해 검사기가 실패했다. 플러그인 계약에 따라 16 kHz를 거절·무음 조건으로 구분해 다시 확인했다. 16 kHz 작업실 결과와 이 플러그인의 최소 샘플률을 혼동하지 않는다.
+한 실행에 새 인스턴스 60개, 오디오 처리 콜백 10,824번(대조 포함). 첫 합성 이벤트는 두 번째 블록의 17번째 프레임에 넣었다. 비무음 조건에서 대조와의 절대 차가 처음 `1e-4`를 넘는 지점은 이 입력보다 **83–121 샘플 뒤**였다. 이는 테스트한 기본 프리셋의 신호 시작 관측치이며 하드웨어 지연이나 전체 음표 타이밍 보증이 아니다. 보컬 피크는 0.75, RMS 약 0.2291–0.2434였고, 격리 홈에서 재실행한 [CSV](evidence/20261130-rc1/release-clap-process.csv)가 바이트 단위로 같았다. 처음에는 작업실이 허용하는 16 kHz를 플러그인도 발성할 것으로 가정해 검사기가 실패했다. 플러그인 계약에 따라 16 kHz를 활성화 성공과 별개인 무음 조건으로 구분해 다시 확인했다. 16 kHz 작업실 결과와 이 플러그인의 최소 샘플률을 혼동하지 않는다.
 
 ### Linux 재현
 
@@ -64,3 +64,24 @@ rmdir "$test_home" # 생성 파일이 없는 경우에만 제거
 ~~~
 
 실제 DAW, MIDI 장치, 출력 장치, GUI, Linux VST3의 실시간 오디오, Windows/macOS는 이 검증 범위 밖이다.
+
+## 04시대 · Linux VST3 컴포넌트와 CLAP 파형 대조
+
+배포 VST3 번들 안의 `Contents/x86_64-linux/CHIMERA.so`를 기존 CLAP 시험에 대신 넣은 것이 아니다. 별도 Linux 소형 호스트에서 VST3의 `ModuleEntry`, 팩토리, `IComponent` 및 `IAudioProcessor`로 실행했다. 기본 스테레오 협상, 32비트 처리, 이벤트 버스 활성화, 오프라인 셋업, VST3 노트 온·오프, 비활성화와 언로드를 검사했다. 두 파일은 같은 SHA-256 `5f16eb25…`의 하나의 모듈이며 **서로 다른 플러그인 진입 인터페이스**로 동작한다. 서로 독립적인 엔진을 비교한 것은 아니다.
+
+- 32/44.1/48/96 kHz × 64/128/512 프레임에서 **12/12** 유한한 비무음 스테레오 출력. 16 kHz의 세 조건과 이벤트가 없는 15개 비교군은 완전 무음이었다. VST3 쪽은 인스턴스 30개, 처리 콜백 5,412회(비교군 포함)였다.
+- 같은 두 음표를 원래 CLAP Note 경로와 같은 시각·강도로 넣고 좌·우 값이 같은지 확인한 뒤 한 채널씩 비교했다. **15/15 쌍 총 318,735개 Float32 프레임**이 바이너리까지 같았다. 이 수에 16 kHz 무음 세 쌍이 포함된다. 비교 결과와 WAV가 아닌 원시 Float32 해시는 [JSON](evidence/20261130-rc1/release-vst3-clap-parity.json), VST3 조건별 요약은 [CSV](evidence/20261130-rc1/release-vst3-process.csv)에 있다.
+
+[호스트 코드](evidence/20261130-rc1/release-vst3-process.cpp)는 [Steinberg의 공식 VST3 인터페이스 헤더](https://github.com/steinbergmedia/vst3_pluginterfaces/tree/4f547e8e102b47de4a8b8aaf343c73b700786372)를 사용해 컴파일했다. 공식 Validator 자체는 이 환경에 설치되어 있지 않아 실행하지 못했다. 여기서는 인터페이스 일부만 검증했으며 공식 적합성 시험, 실제 DAW·GUI, 물리 출력이나 지연 측정과 구분한다.
+
+~~~sh
+# SDK_INCLUDE 아래에 Steinberg 공식 pluginterfaces/가 있어야 한다.
+c++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -pthread \
+  -I "$SDK_INCLUDE" release-vst3-process.cpp -ldl -o release-vst3-process
+mkdir -p vst-traces clap-traces
+./release-vst3-process /absolute/path/to/CHIMERA.so vst-traces
+./release-clap-process /absolute/path/to/CHIMERA.clap clap-traces
+diff -r vst-traces clap-traces
+~~~
+
+두 호스트에 출력 폴더를 인수로 넘기면 비교용 원시 Float32 파일을 만든다. 위 재현에서 CLAP 호스트는 CLAP Note 결과만 비교 폴더에 쓴다. 생성 음원과 원시 파형은 저장소에 추가하지 않았다.
