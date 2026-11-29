@@ -158,26 +158,58 @@ export function playbackLoopRange(start, end, duration) {
   return {start, end};
 }
 
+// The native PoC uses the inherited Korean front end: one NFC Hangul block per note.
+export function chimeraScore(raw) {
+  const score = validateScore(raw);
+  const { voice, sampleRate, articulation, notes } = score;
+  if (voice !== 'human' || sampleRate !== 48000 || articulation ||
+      (score.end ?? notes.at(-1).start + notes.at(-1).duration) > 299 ||
+      notes.some(n => n.midi === 0 || n.velocity !== .8 || !/^[가-힣]$/u.test(n.lyric.normalize('NFC')))) {
+    throw Error('네이티브 실험은 48 kHz 사람풍, 기본 세기·조음, 음표당 한글 한 음절, MIDI 1~127, 최대 299초 악보만 지원합니다.');
+  }
+  let end = notes[0].start;
+  const schedule = [];
+  for (const note of notes) {
+    if (note.start > end + 1e-8) schedule.push([0, note.start - end]);
+    schedule.push([note.midi, note.duration]);
+    end = note.start + note.duration;
+  }
+  return {score, melody: {bpm:60, t0:notes[0].start, lyrics:notes.map(n=>n.lyric.normalize('NFC')).join(' '),
+    vibrato:0, notes:schedule}};
+}
+
+const backingFrames = (s, backing) => {
+  if (backing && (!Number.isInteger(backing.sampleRate) || backing.sampleRate < 8000 || backing.sampleRate > 192000 ||
+      !(backing.samples instanceof Float32Array) || backing.samples.length / backing.sampleRate > MAX_SECONDS)) {
+    throw Error('반주는 최대 5분의 PCM16 WAV만 지원해요.');
+  }
+  return backing ? Math.round(backing.samples.length * s / backing.sampleRate) : 0;
+};
+
+export function mixVocalBacking(vocal, s, backing) {
+  const length = Math.max(vocal.length, backingFrames(s, backing));
+  const mixed = new Float32Array(length);
+  mixed.set(vocal);
+  if (!backing) return mixed;
+  const ratio = backing.sampleRate / s;
+  for (let i=0;i<mixed.length;i++) {
+    const pos=i*ratio,j=Math.floor(pos);
+    const x=backing.samples[j]??0,y=backing.samples[j+1]??x;
+    mixed[i]=clamp(mixed[i]*.81+.62*mix(x,y,pos-j),-.99,.99);
+  }
+  return mixed;
+}
+
 export function renderScore(raw,{backing}={}) {
   const score=validateScore(raw),s=score.sampleRate,last=score.notes.at(-1);
-  if(backing&&(!Number.isInteger(backing.sampleRate)||backing.sampleRate<8000||backing.sampleRate>192000||
-    !(backing.samples instanceof Float32Array)||backing.samples.length/backing.sampleRate>MAX_SECONDS)) throw Error('반주는 최대 5분의 PCM16 WAV만 지원해요.');
-  const length=Math.max(Math.round(Math.max(last.start+last.duration,score.end??0)*s),backing?Math.round(backing.samples.length*s/backing.sampleRate):0);
+  const length=Math.max(Math.round(Math.max(last.start+last.duration,score.end??0)*s),backingFrames(s,backing));
   const vocal=new Float32Array(length);
   const nasal=score.articulation==='nasal';
   for(let i=0;i<score.notes.length;i++){
     const n=score.notes[i],next=score.notes[i+1];
     noteInto(vocal,n,s,score.voice,score.call,nasal&&(!next||next.start-(n.start+n.duration)>=.03-1e-8));
   }
-  const mixed=vocal.slice();
-  if(backing) {
-    const ratio=backing.sampleRate/s;
-    for(let i=0;i<mixed.length;i++){
-      const pos=i*ratio,j=Math.floor(pos);
-      const x=backing.samples[j]??0,y=backing.samples[j+1]??x;
-      mixed[i]=clamp(vocal[i]*.81+.62*mix(x,y,pos-j),-.99,.99);
-    }
-  }
+  const mixed=mixVocalBacking(vocal,s,backing);
   return {sampleRate:s,vocal,mix:mixed};
 }
 function fourcc(v,i) { return String.fromCharCode(v.getUint8(i),v.getUint8(i+1),v.getUint8(i+2),v.getUint8(i+3)); }
