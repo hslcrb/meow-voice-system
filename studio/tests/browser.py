@@ -90,7 +90,10 @@ def check_score_race(page):
             return new Promise((resolve, reject) => pending.set(this.name, {resolve, reject}));
         };
         window.fetch = (...args) => {
-            if (!window.mvsScoreTest.deferExample || !String(args[0]).endsWith('/examples/meow.json')) {
+            // Vite inlines the same small JSON; the standalone build fetches a file.
+            const url = String(args[0]);
+            const example = url.endsWith('/examples/meow.json') || url.startsWith('data:application/json;');
+            if (!window.mvsScoreTest.deferExample || !example) {
                 return fetcher(...args);
             }
             return new Promise((resolve, reject) => pending.set('example', {resolve, reject}));
