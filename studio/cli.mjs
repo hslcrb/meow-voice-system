@@ -1,4 +1,4 @@
-import {readFile,writeFile,stat,mkdtemp,rm} from 'node:fs/promises';
+import {readFile,writeFile,stat,mkdtemp,rm,open} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {execFile} from 'node:child_process';
@@ -25,6 +25,20 @@ const readBounded=async(path,max)=>{
 const getWav=async(path)=>path?decodeWav(await readBounded(path,231_000_000)):undefined;
 const runNative=promisify(execFile);
 const outputFile=async(path,bytes)=>writeFile(path,bytes,{flag:'wx'});
+async function outputPair(entries) {
+  const created = [];
+  try {
+    // Reserve both paths exclusively before writing either output.
+    for (const [path, bytes] of entries) created.push({path,bytes,handle:await open(path,'wx')});
+    for (const {handle,bytes} of created) await handle.writeFile(bytes());
+    for (const {handle} of created) await handle.close();
+  } catch (error) {
+    for (const {handle} of created) await handle.close().catch(()=>{});
+    const cleanup = await Promise.allSettled(created.map(({path})=>rm(path)));
+    if (cleanup.some(result=>result.status==='rejected')) throw Error('WAV 저장과 새 출력 파일 정리에 실패했습니다.',{cause:error});
+    throw error;
+  }
+}
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function stageHtml(score,data) {
@@ -113,8 +127,10 @@ async function main(args) {
   if(op==='render-native' && !options['--native']) throw Error('네이티브 렌더에는 신뢰하는 chimera 실행 파일을 --native로 지정해야 합니다.');
   const backing=await getWav(options['--backing']);
   const data=op==='render-native' ? await nativeRender(score,options['--native'],backing) : renderScore(score,{backing});
-  await outputFile(out,op==='show'?stageHtml(score,data):encodeWav(data.mix,data.sampleRate));
-  if(stem) await outputFile(stem,encodeWav(data.vocal,data.sampleRate));
+  if(stem) await outputPair([
+    [out,()=>encodeWav(data.mix,data.sampleRate)], [stem,()=>encodeWav(data.vocal,data.sampleRate)]
+  ]);
+  else await outputFile(out,op==='show'?stageHtml(score,data):encodeWav(data.mix,data.sampleRate));
   console.log(JSON.stringify({out,stem,seconds:data.mix.length/data.sampleRate,sampleRate:data.sampleRate}));
 }
 
