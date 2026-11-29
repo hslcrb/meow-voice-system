@@ -1,5 +1,7 @@
 # 먀용 작업실 릴리즈 후보
 
+현재 공개판: [v0.1.0 RC 1](https://github.com/hslcrb/meow-voice-system/releases/tag/mvs-v0.1.0-rc.1). 배포 ZIP 5개와 `SHA256SUMS`를 내려받은 뒤 모든 ZIP을 `sha256sum -c SHA256SUMS`로 확인할 수 있다. 발행 시각·태그 대상·재다운로드 검증은 [RC 1 게시 개발기](DEVLOG.md#2026-11-29-1657-kst--rc-1-github-공개-마감)에 있다.
+
 MVS의 배포처는 [hslcrb/meow-voice-system](https://github.com/hslcrb/meow-voice-system)이다. `crates/chimera-plugin/publish.sh`와 `public/install.sh`의 기본 배포처는 **별개인 원본 CHIMERA**다. 이 스크립트들로 MVS를 게시하거나 원본의 서명·공증·시스템 호환성을 MVS에 적용하지 않는다. GitHub Actions 없이 로컬 빌드·검증 후 수동 게시한다.
 
 | 파일 | 실행/용도 |
