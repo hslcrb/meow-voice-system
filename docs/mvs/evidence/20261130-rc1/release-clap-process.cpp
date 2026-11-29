@@ -31,8 +31,9 @@ static uint32_t CLAP_ABI count(const clap_input_events_t *list){return static_ca
 static const clap_event_header_t * CLAP_ABI get(const clap_input_events_t *list,uint32_t i){auto &a=static_cast<EventList *>(list->ctx)->content;return i<a.size()?a[i]:nullptr;}
 static bool CLAP_ABI push(const clap_output_events_t *,const clap_event_header_t *){return true;}
 struct Result{std::vector<float> output;size_t blocks{};};
-static Result render(const clap_plugin_factory_t *f,const char *id,const clap_host_t *h,int rate,uint32_t block,bool send,bool midi) {
+static Result render(const clap_plugin_factory_t *f,const char *id,const clap_host_t *h,int rate,uint32_t block,bool send,bool midi,void (*configure)(const clap_plugin_t *,void *)=nullptr,void *data=nullptr) {
  auto *p=f->create_plugin(f,h,id);need(p,"create_plugin failed");need(p->init(p),"plugin init failed");
+ if(configure)configure(p,data);
  auto *ports=static_cast<const clap_plugin_audio_ports_t*>(p->get_extension(p,CLAP_EXT_AUDIO_PORTS));
  auto *note=static_cast<const clap_plugin_note_ports_t*>(p->get_extension(p,CLAP_EXT_NOTE_PORTS));
  clap_audio_port_info_t out{};clap_note_port_info_t notes{};
@@ -106,4 +107,5 @@ int main(int argc,char **argv){
    total++;
  }
  need(total==30,"matrix incomplete");entry->deinit();need(dlclose(so)==0,"unload failed");
+ return 0;
 }

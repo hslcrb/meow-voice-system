@@ -101,3 +101,26 @@ python3 release-native-check.py \
   /path/to/unpacked/MVS-studio-cli \
   /path/to/unpacked/MVS-chimera-cli-linux-x86_64/chimera
 ~~~
+
+## 05시대 · Linux CLAP 프로젝트 상태 왕복
+
+공개 Linux `CHIMERA.clap`에서 CLAP Params 13개와 State 확장을 조회했다. 호스트가 Gain의 “-12” 텍스트를 플러그인 호스트 값으로 변환한 다음 비활성 인스턴스에서 파라미터 이벤트로 적용했다. 상태를 쓰기 호출당 최대 5바이트, 읽기 호출당 최대 7바이트인 메모리 스트림으로 저장·복구했다. 공유 홈 없이 새 인스턴스를 만들어 로드했다.
+
+| 샘플률 / 블록 | 0dB RMS | -12dB RMS | 저장·복원 |
+| --- | ---: | ---: | --- |
+| 44.1 kHz / 64 | 0.243334022 | 0.061122741 | Float32 완전 일치 |
+| 48 kHz / 128 | 0.242764993 | 0.060979807 | Float32 완전 일치 |
+| 96 kHz / 512 | 0.240499964 | 0.060410858 | Float32 완전 일치 |
+
+각 상태는 936바이트였다. 복원한 **3/3의 총 82,845 단일 채널 프레임**이 저장 전 -12dB 출력과 바이트 단위로 일치했고, 호스트 읽기 오류를 강제로 반환한 **3/3**은 로드 실패를 보고하고 기본 Gain 및 기본 파형을 유지했다. 각 프레임의 좌우 채널도 동일하다. 두 번째 격리 실행에서 [요약 CSV](evidence/20261130-rc1/release-clap-state.csv) 전체가 동일했다. 상태 내부 형식의 버전 호환성, 여러 파라미터, DAW 프로젝트 및 편집기 상태는 별도다.
+
+[상태 시험기](evidence/20261130-rc1/release-clap-state.cpp)와 [오디오 공통 시험기](evidence/20261130-rc1/release-clap-process.cpp)를 같은 폴더에 두고 위와 같은 공식 CLAP 헤더를 사용한다.
+
+~~~sh
+c++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -pthread \
+  -I /path/to/clap/include release-clap-state.cpp -ldl -o release-clap-state
+test_home=$(mktemp -d)
+HOME="$test_home" XDG_CONFIG_HOME="$test_home" \
+  ./release-clap-state /absolute/path/to/CHIMERA.clap
+rmdir "$test_home"
+~~~
