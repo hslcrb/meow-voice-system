@@ -37,3 +37,30 @@ node release-wasm-check.mjs
 ~~~
 
 이 표는 **같은 배포 WASM 안에서** 블록 크기 변경에 일치함을 보여준다. 네이티브와의 별도 일치, 실기 버퍼 지연, 실시간 CPU 한계, 모든 악보에서의 안정성을 새로 입증한 것은 아니다.
+
+## 04시대 · Linux CLAP을 실제로 활성화하고 오디오 처리
+
+Linux x86_64/glibc 2.41에서 공개 플러그인 ZIP의 `CHIMERA.clap`(SHA-256 `5f16eb25d1b9f5c1c843a3b729e9f9b3f84c5b2cf00ae49735fdc1eb6bb4dce7`)을 작은 오프라인 호스트로 실행했다. 기존 팩토리 열거에 그치지 않고 생성·초기화, 오디오 출력 포트 및 노트 입력 포트 조회, 활성화, 별도 오디오 스레드의 시작·처리·리셋·정지, 비활성화·파괴·언로드까지 확인했다. 기본 2채널 레이아웃과 두 입력 방언(CLAP Note와 MIDI 1.0)을 모두 사용했다.
+
+| 호스트 조건 | 결과 |
+| --- | --- |
+| 32/44.1/48/96 kHz × 64/128/512 프레임 × 2 방언 | 24/24에서 유한한 비무음, 두 출력 채널 값 일치 |
+| 16 kHz × 같은 블록·방언 | 6/6에서 명시적 최소 32 kHz 경고와 완전 무음, 충돌 없음 |
+| 이벤트를 하나도 보내지 않은 대조 | 30/30에서 피크 0 |
+
+한 실행에 새 인스턴스 60개, 오디오 처리 콜백 10,824번(대조 포함). 첫 합성 이벤트는 두 번째 블록의 17번째 프레임에 넣었다. 비무음 조건에서 대조와의 절대 차가 처음 `1e-4`를 넘는 지점은 이 입력보다 **83–121 샘플 뒤**였다. 이는 테스트한 기본 프리셋의 신호 시작 관측치이며 하드웨어 지연이나 전체 음표 타이밍 보증이 아니다. 보컬 피크는 0.75, RMS 약 0.2291–0.2434였고, 격리 홈에서 재실행한 [CSV](evidence/20261130-rc1/release-clap-process.csv)가 바이트 단위로 같았다. 처음에는 작업실이 허용하는 16 kHz를 플러그인도 발성할 것으로 가정해 검사기가 실패했다. 플러그인 계약에 따라 16 kHz를 거절·무음 조건으로 구분해 다시 확인했다. 16 kHz 작업실 결과와 이 플러그인의 최소 샘플률을 혼동하지 않는다.
+
+### Linux 재현
+
+[공식 CLAP 헤더 1.2.5](https://github.com/free-audio/clap/tree/0b84cc2cccf4cdbaea3719f8d532e4bc002aa2b2/include/clap)와 [호스트 검사기](evidence/20261130-rc1/release-clap-process.cpp)를 준비한다. 이미 검산한 Linux 플러그인 ZIP을 사용한다.
+
+~~~sh
+c++ -std=c++17 -Wall -Wextra -Werror -pedantic -O2 -pthread \
+  -I /path/to/clap/include release-clap-process.cpp -ldl -o release-clap-process
+test_home=$(mktemp -d)
+HOME="$test_home" XDG_CONFIG_HOME="$test_home" \
+  ./release-clap-process /absolute/path/to/CHIMERA.clap
+rmdir "$test_home" # 생성 파일이 없는 경우에만 제거
+~~~
+
+실제 DAW, MIDI 장치, 출력 장치, GUI, Linux VST3의 실시간 오디오, Windows/macOS는 이 검증 범위 밖이다.
