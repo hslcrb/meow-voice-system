@@ -1,0 +1,212 @@
+{
+  "positive": [
+    {
+      "score": "late-cue-explicit-tail",
+      "backingHz": 0,
+      "backingChannels": 0,
+      "samples": 66000,
+      "differentSamples": 0,
+      "scoreCueFrame": 12000,
+      "firstDryNonZeroFrame": 8725,
+      "preCueNonZeroSamples": 3275,
+      "preCuePeakPcm16": 5251,
+      "sha256": "677582948bdaa61f425a81dffa37d487d63a1af6108c3708327aa806254e17b8"
+    },
+    {
+      "score": "late-cue-explicit-tail",
+      "backingHz": 22050,
+      "backingChannels": 1,
+      "samples": 66000,
+      "differentSamples": 0,
+      "scoreCueFrame": 12000,
+      "firstDryNonZeroFrame": 8725,
+      "preCueNonZeroSamples": 3275,
+      "preCuePeakPcm16": 5251,
+      "sha256": "eb0ea0ee89d32c2183046b591fa0c8f92191a089e49a06f283c88ecede7ef9dd"
+    },
+    {
+      "score": "late-cue-explicit-tail",
+      "backingHz": 32000,
+      "backingChannels": 2,
+      "samples": 66000,
+      "differentSamples": 0,
+      "scoreCueFrame": 12000,
+      "firstDryNonZeroFrame": 8725,
+      "preCueNonZeroSamples": 3275,
+      "preCuePeakPcm16": 5251,
+      "sha256": "ed0799aa2eaffccc54d0f49b42f8543855047ce3ffea90e746d53c20faf9b152"
+    },
+    {
+      "score": "late-cue-explicit-tail",
+      "backingHz": 96000,
+      "backingChannels": 2,
+      "samples": 76800,
+      "differentSamples": 0,
+      "scoreCueFrame": 12000,
+      "firstDryNonZeroFrame": 8725,
+      "preCueNonZeroSamples": 3275,
+      "preCuePeakPcm16": 5251,
+      "sha256": "411980f17c2c939f654319f9bc4debbef468dc1b3d9d1f97339f502f819716c9"
+    },
+    {
+      "score": "zero-cue-adjacent",
+      "backingHz": 0,
+      "backingChannels": 0,
+      "samples": 30000,
+      "differentSamples": 0,
+      "scoreCueFrame": 0,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 0,
+      "preCuePeakPcm16": 0,
+      "sha256": "fc54590d09d07745d165c1e45f7e221e09ea88afe948dbc47b2946105f805739"
+    },
+    {
+      "score": "zero-cue-adjacent",
+      "backingHz": 22050,
+      "backingChannels": 1,
+      "samples": 30000,
+      "differentSamples": 0,
+      "scoreCueFrame": 0,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 0,
+      "preCuePeakPcm16": 0,
+      "sha256": "3c11664dd49165bfffa417f31de00a0f000e387ba7153283991add086fa658f2"
+    },
+    {
+      "score": "zero-cue-adjacent",
+      "backingHz": 32000,
+      "backingChannels": 2,
+      "samples": 43680,
+      "differentSamples": 0,
+      "scoreCueFrame": 0,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 0,
+      "preCuePeakPcm16": 0,
+      "sha256": "70631df1508179a0d33325de4b20d5d128eccc7b88cbb18d17e0b3f825d2eb56"
+    },
+    {
+      "score": "zero-cue-adjacent",
+      "backingHz": 96000,
+      "backingChannels": 2,
+      "samples": 76800,
+      "differentSamples": 0,
+      "scoreCueFrame": 0,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 0,
+      "preCuePeakPcm16": 0,
+      "sha256": "d1fce6bf3e316412307ac5914566e496963989d9c2a5dd04eab58f9424792923"
+    },
+    {
+      "score": "decomposed-hangul",
+      "backingHz": 0,
+      "backingChannels": 0,
+      "samples": 52800,
+      "differentSamples": 0,
+      "scoreCueFrame": 6000,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 5986,
+      "preCuePeakPcm16": 14095,
+      "sha256": "7e7d2569118adc184c066633e7fd0585527d41fd9991fe894f2e35e419644bf5"
+    },
+    {
+      "score": "decomposed-hangul",
+      "backingHz": 22050,
+      "backingChannels": 1,
+      "samples": 52800,
+      "differentSamples": 0,
+      "scoreCueFrame": 6000,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 5986,
+      "preCuePeakPcm16": 14095,
+      "sha256": "38b53ce168a6305879aa5b5a8df289136e95f75bb35a8074f16cbbcce7fb117c"
+    },
+    {
+      "score": "decomposed-hangul",
+      "backingHz": 32000,
+      "backingChannels": 2,
+      "samples": 52800,
+      "differentSamples": 0,
+      "scoreCueFrame": 6000,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 5986,
+      "preCuePeakPcm16": 14095,
+      "sha256": "dd5f603f11eacdc7e1adb2768b008fdba90d83cd483568d541144ec77b50f1b2"
+    },
+    {
+      "score": "decomposed-hangul",
+      "backingHz": 96000,
+      "backingChannels": 2,
+      "samples": 76800,
+      "differentSamples": 0,
+      "scoreCueFrame": 6000,
+      "firstDryNonZeroFrame": 13,
+      "preCueNonZeroSamples": 5986,
+      "preCuePeakPcm16": 14095,
+      "sha256": "d14312cdd6ca0bc378534168a34eb6b1b66d6f0405d1b493c6071658b79c5c9f"
+    }
+  ],
+  "negative": [
+    {
+      "case": "sampleRate=44100",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "voice=cat",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "voice=hybrid",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "articulation=nasal",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "end=299.1",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "lyric=오아",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "lyric=a",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "midi=0",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "velocity=0.6",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "missing binary",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "pre-existing output",
+      "exit": 2,
+      "newOutput": false
+    },
+    {
+      "case": "native stem option",
+      "exit": 2,
+      "newOutput": false
+    }
+  ],
+  "samplesCompared": 690480,
+  "temporaryNativeDirsRemaining": 0
+}

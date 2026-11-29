@@ -1,0 +1,60 @@
+{
+  "asset": "chimera-DY_l_2Zj.wasm",
+  "sha256": "c133f8ed39f43bbeb0fc4b7a338f6887049bf383cee3cef20ee24e7053797545",
+  "wasmImports": 0,
+  "gestureRecordBytes": 272,
+  "referenceBlock": 128,
+  "alternatives": [
+    1,
+    7,
+    512,
+    4096,
+    "mixed"
+  ],
+  "scenarios": [
+    {
+      "name": "sustain-male",
+      "sampleRate": 48000,
+      "frames": 28800,
+      "peak": 0.2985299527645111,
+      "sha256": "8059404add5c687c298815485365bd94292b8eddce32b6e6d0d9e1ce8daf1d57"
+    },
+    {
+      "name": "artic-sweep",
+      "sampleRate": 48000,
+      "frames": 38400,
+      "peak": 0.483214408159256,
+      "sha256": "c3a932d70efe298f959be11a1913a67d267193249539e8066f729eb949bed722"
+    },
+    {
+      "name": "speech-male",
+      "sampleRate": 48000,
+      "frames": 76800,
+      "peak": 0.3676723837852478,
+      "sha256": "aeaad3957c01c153554113ef8c13f328daceb98ba259a7bca4308cb83dd27cb9"
+    },
+    {
+      "name": "speech-female-96k",
+      "sampleRate": 96000,
+      "frames": 96000,
+      "peak": 0.4350334703922272,
+      "sha256": "0acf11f3f7ccf96d35b4016126edc99fb221464feefd3f8fcb4eda09662c51be"
+    },
+    {
+      "name": "speech-child",
+      "sampleRate": 48000,
+      "frames": 48000,
+      "peak": 0.19230177998542786,
+      "sha256": "2cd75657f3dc55ca353149636788b7eb5ce2e494623ddff547aac98ed7e7fe40"
+    },
+    {
+      "name": "release-cancel",
+      "sampleRate": 48000,
+      "frames": 57600,
+      "peak": 0.75,
+      "sha256": "0e035ef9c3c6e283e268d0389cdf49505913b70bdbfc5231e9cb5e14139e0c61"
+    }
+  ],
+  "comparisons": 30,
+  "comparedSamples": 1728000
+}

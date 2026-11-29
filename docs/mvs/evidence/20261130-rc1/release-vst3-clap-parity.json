@@ -1,0 +1,85 @@
+{
+  "payloadSha256": "5f16eb25d1b9f5c1c843a3b729e9f9b3f84c5b2cf00ae49735fdc1eb6bb4dce7",
+  "cases": 15,
+  "finiteStereoCases": 12,
+  "silent16kCases": 3,
+  "processCallsIncludingControls": 5412,
+  "comparedFloat32Frames": 318735,
+  "waveforms": [
+    {
+      "name": "16000-128.f32",
+      "frames": 7200,
+      "sha256": "19a9b0eb3572bcbee480f15089a756416b5ec8619f8f95fc78658f727be4fbf9"
+    },
+    {
+      "name": "16000-512.f32",
+      "frames": 7200,
+      "sha256": "19a9b0eb3572bcbee480f15089a756416b5ec8619f8f95fc78658f727be4fbf9"
+    },
+    {
+      "name": "16000-64.f32",
+      "frames": 7200,
+      "sha256": "19a9b0eb3572bcbee480f15089a756416b5ec8619f8f95fc78658f727be4fbf9"
+    },
+    {
+      "name": "32000-128.f32",
+      "frames": 14400,
+      "sha256": "b5ce40cb89c91efda77cb03ced97801ce92348f62adc917dddfeee9dc9003efa"
+    },
+    {
+      "name": "32000-512.f32",
+      "frames": 14400,
+      "sha256": "c29ae66980c1cc3248c31a49dd2f8cfcbe0ef8d4ede7937ca38145d460ae8af4"
+    },
+    {
+      "name": "32000-64.f32",
+      "frames": 14400,
+      "sha256": "2f9f52d5fcf9ce34a24c62d8dee51d853526e81622e2aefe88b78b5045b8ce4d"
+    },
+    {
+      "name": "44100-128.f32",
+      "frames": 19845,
+      "sha256": "4e064c5402d305f91510504313aa49fc5af06ae9181291d6caf3f61a28c22419"
+    },
+    {
+      "name": "44100-512.f32",
+      "frames": 19845,
+      "sha256": "c13e9fb70263b3a436f8baad5b16d335114e393bf4dd38153696ebc412fc4f5d"
+    },
+    {
+      "name": "44100-64.f32",
+      "frames": 19845,
+      "sha256": "79561db68c1264cf34533bdcd5dc5d084a56cee688aca008fe3a787350d5222f"
+    },
+    {
+      "name": "48000-128.f32",
+      "frames": 21600,
+      "sha256": "682705d80a81ee0f130e71b1150413d23aca0373f23f8898b2b150a42a5e0e46"
+    },
+    {
+      "name": "48000-512.f32",
+      "frames": 21600,
+      "sha256": "85408eaa187b0cc5fa18c7759bd7ec866cfe50d03cc7996b8a5c2cd6a50e3ee8"
+    },
+    {
+      "name": "48000-64.f32",
+      "frames": 21600,
+      "sha256": "53005e2d267758880a47db10780abf50efd1b99717456a720117cb58a5adbba3"
+    },
+    {
+      "name": "96000-128.f32",
+      "frames": 43200,
+      "sha256": "3a37b638365bb2aff7fc8ba067903bcff5d3acbdd20d36e58597527120d8119b"
+    },
+    {
+      "name": "96000-512.f32",
+      "frames": 43200,
+      "sha256": "1f45e1eda24439020eed86f4f7d3c3046bd05bc9ddfb77f07a7386ee530a5af9"
+    },
+    {
+      "name": "96000-64.f32",
+      "frames": 43200,
+      "sha256": "dff042e60d9abc1e79569ef7671fd932ca38330cb457742f8ce8a5b20236e960"
+    }
+  ]
+}

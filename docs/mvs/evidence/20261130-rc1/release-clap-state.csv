@@ -1,0 +1,4 @@
+rate,block,state_bytes,param_count,gain_host_units,default_rms,set_rms,restored_exact,failed_read_unchanged
+44100,64,936,13,0.428571433,0.243334022,0.061122741,yes,yes
+48000,128,936,13,0.428571433,0.242764993,0.060979807,yes,yes
+96000,512,936,13,0.428571433,0.240499964,0.060410858,yes,yes
