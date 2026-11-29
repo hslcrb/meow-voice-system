@@ -29,6 +29,7 @@ node --test studio/tests/*.test.mjs
 cargo build --locked -p chimera-cli --release
 tools/release/native-smoke.sh
 node tools/release/native-mvs-smoke.mjs
+python3 tools/release/plugin-snapshot-test.py
 bash crates/chimera-plugin/linux/build.sh --package
 bash crates/chimera-plugin/install-test.sh
 python3 tools/release/package.py out/mvs-release-candidate \
@@ -40,6 +41,8 @@ python3 tools/release/package.py out/mvs-release-candidate \
 ~~~
 
 Rust·Bun이 없어도 `python3 tools/release/package.py out/mvs-studio-candidate`는 독립 웹/CLI를 만든다. Node.js와 Python이 필요하다. `native-smoke.sh`의 별도 소스 차단 검증은 Linux의 Bubblewrap을 사용한다. `out/`은 소스에 커밋하지 않는다. 소스 스냅샷 ZIP은 Git 이력을 갖지 않으므로 실제 원격 태그가 아니며, 검증한 커밋을 원격 main에서 확인하기 전에는 태그를 발행하지 않는다.
+
+독립 웹·통합 웹을 각각 서빙한 뒤 `studio/tests/browser.py`, `studio/tests/musicxml-browser.py`에 주소를 넘겨 브라우저에서 검증한다. CLAP/VST3는 `tools/release/plugin-factory-smoke.cpp`로 실제 두 바이너리의 로드와 클래스 조회를 검사할 수 있다. 실제 DAW의 오디오·창 동작까지 확인하는 것은 별도다.
 
 ## GitHub 등록 전과 후
 
